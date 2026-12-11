@@ -1,12 +1,13 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { ChevronDown, Mail, Phone, User, UserPlus, Users } from "lucide-react";
+import { Mail, Phone, User, UserPlus } from "lucide-react";
 import AuthCard from "../components/auth/AuthCard";
 import Alert from "../components/ui/Alert";
 import Input from "../components/ui/Input";
 import PasswordInput from "../components/ui/PasswordInput";
 import Button from "../components/ui/Button";
 import { validateRegister } from "../utils/validators";
+import { apiRequest } from "../utils/api";
 
 export default function Register() {
   const navigate = useNavigate();
@@ -17,10 +18,11 @@ export default function Register() {
     email: "",
     password: "",
     confirmPassword: "",
-    role: "volunteer",
     agreeTerms: false,
   });
   const [errors, setErrors] = useState({});
+  const [notice, setNotice] = useState("");
+  const [submitting, setSubmitting] = useState(false);
 
   function handleChange(e) {
     const { name, value, type, checked } = e.target;
@@ -30,13 +32,25 @@ export default function Register() {
     }));
   }
 
-  function handleSubmit(e) {
+  async function handleSubmit(e) {
     e.preventDefault();
     const nextErrors = validateRegister(form);
     setErrors(nextErrors);
     if (Object.keys(nextErrors).length > 0) return;
 
-    navigate("/login", { state: { registered: true } });
+    setSubmitting(true);
+    setNotice("");
+    try {
+      await apiRequest("/auth/register", {
+        method: "POST",
+        body: JSON.stringify({ fullName: form.fullName.trim(), phone: form.phone.trim(), email: form.email.trim(), password: form.password }),
+      });
+      navigate("/login", { state: { registered: true } });
+    } catch (error) {
+      setNotice(error.message);
+    } finally {
+      setSubmitting(false);
+    }
   }
 
   return (
@@ -56,6 +70,7 @@ export default function Register() {
       }
     >
       <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-4">
+        <Alert>{notice}</Alert>
         <div className="grid gap-4 sm:grid-cols-2">
           <Input
             id="fullName"
@@ -118,30 +133,8 @@ export default function Register() {
           />
         </div>
 
-        <div className="flex flex-col gap-1.5">
-          <label htmlFor="role" className="text-sm font-medium text-slate-700">
-            I want to join as
-          </label>
-          <div className="relative flex items-center">
-            <Users
-              className="pointer-events-none absolute left-3.5 h-4 w-4 text-slate-400"
-              aria-hidden="true"
-            />
-            <select
-              id="role"
-              name="role"
-              value={form.role}
-              onChange={handleChange}
-              className="min-h-11 w-full appearance-none rounded-lg border border-slate-300 bg-white py-2.5 pr-10 pl-10 text-sm text-slate-900 outline-none transition focus:border-brand-600 focus:ring-2 focus:ring-brand-100"
-            >
-              <option value="volunteer">Volunteer</option>
-              <option value="admin">Administrator</option>
-            </select>
-            <ChevronDown
-              className="pointer-events-none absolute right-3.5 h-4 w-4 text-slate-400"
-              aria-hidden="true"
-            />
-          </div>
+        <div className="rounded-lg border border-brand-100 bg-brand-50 px-4 py-3 text-sm text-brand-800">
+          You are signing up as a <strong>Volunteer</strong>. Administrator accounts are created by the system administrator.
         </div>
 
         <div className="flex flex-col gap-1">
@@ -177,8 +170,8 @@ export default function Register() {
           )}
         </div>
 
-        <Button type="submit" className="w-full">
-          Create Account
+        <Button type="submit" className="w-full" disabled={submitting}>
+          {submitting ? "Creating account…" : "Create Account"}
         </Button>
       </form>
     </AuthCard>

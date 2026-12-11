@@ -1,15 +1,17 @@
 import { useState } from "react";
-import { Link, useLocation } from "react-router-dom";
-import { Mail, Phone, QrCode, Users } from "lucide-react";
+import { Link, useLocation, useNavigate } from "react-router-dom";
+import { Mail, Users } from "lucide-react";
 import AuthCard from "../components/auth/AuthCard";
 import Alert from "../components/ui/Alert";
 import Input from "../components/ui/Input";
 import PasswordInput from "../components/ui/PasswordInput";
 import Button from "../components/ui/Button";
 import { validateLogin } from "../utils/validators";
+import { apiRequest } from "../utils/api";
 
 export default function Login() {
   const location = useLocation();
+  const navigate = useNavigate();
 
   const [form, setForm] = useState({
     email: "",
@@ -18,6 +20,7 @@ export default function Login() {
   });
   const [errors, setErrors] = useState({});
   const [notice, setNotice] = useState({ type: "success", message: "" });
+  const [submitting, setSubmitting] = useState(false);
 
   function handleChange(e) {
     const { name, value, type, checked } = e.target;
@@ -27,7 +30,7 @@ export default function Login() {
     }));
   }
 
-  function handleSubmit(e) {
+  async function handleSubmit(e) {
     e.preventDefault();
     setNotice({ type: "success", message: "" });
 
@@ -35,17 +38,18 @@ export default function Login() {
     setErrors(nextErrors);
     if (Object.keys(nextErrors).length > 0) return;
 
-    setNotice({
-      type: "success",
-      message: `Signed in preview as ${form.email.trim()}.`,
-    });
-  }
-
-  function handleQuickOption(methodName) {
-    setNotice({
-      type: "info",
-      message: `${methodName} login UI selected. Connect your auth service when ready.`,
-    });
+    setSubmitting(true);
+    try {
+      await apiRequest("/auth/login", {
+        method: "POST",
+        body: JSON.stringify({ email: form.email.trim(), password: form.password, rememberMe: form.rememberMe }),
+      });
+      navigate("/dashboard", { replace: true });
+    } catch (error) {
+      setNotice({ type: "error", message: error.message });
+    } finally {
+      setSubmitting(false);
+    }
   }
 
   return (
@@ -117,36 +121,10 @@ export default function Login() {
           </Link>
         </div>
 
-        <Button type="submit" className="w-full">
-          Sign In
+        <Button type="submit" className="w-full" disabled={submitting}>
+          {submitting ? "Signing in…" : "Sign In"}
         </Button>
 
-        <div className="relative my-1 flex items-center justify-center">
-          <div className="w-full border-t border-slate-200" />
-          <span className="bg-white px-3 text-xs text-slate-400">
-            or continue with
-          </span>
-          <div className="w-full border-t border-slate-200" />
-        </div>
-
-        <div className="grid grid-cols-2 gap-3">
-          <button
-            type="button"
-            onClick={() => handleQuickOption("QR Code")}
-            className="inline-flex min-h-10 cursor-pointer items-center justify-center gap-2 rounded-lg border border-slate-200 bg-white px-3 text-sm font-medium text-slate-700 transition hover:bg-slate-50"
-          >
-            <QrCode className="h-4 w-4 text-slate-500" />
-            QR Code
-          </button>
-          <button
-            type="button"
-            onClick={() => handleQuickOption("Phone OTP")}
-            className="inline-flex min-h-10 cursor-pointer items-center justify-center gap-2 rounded-lg border border-slate-200 bg-white px-3 text-sm font-medium text-slate-700 transition hover:bg-slate-50"
-          >
-            <Phone className="h-4 w-4 text-slate-500" />
-            Phone OTP
-          </button>
-        </div>
       </form>
     </AuthCard>
   );
