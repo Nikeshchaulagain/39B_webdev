@@ -6,6 +6,7 @@ import Button from "../ui/Button";
 import Logo from "../ui/Logo";
 
 const links = [
+  { label: "Dashboard", href: "/dashboard" },
   { label: "Activities", href: "/activities" },
   { label: "Features", href: "/#features" },
   { label: "How it works", href: "/#how" },
