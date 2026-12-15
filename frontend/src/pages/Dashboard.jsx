@@ -20,6 +20,9 @@ export default function Dashboard() {
   const navigate = useNavigate();
   const [user, setUser] = useState(null);
   const [error, setError] = useState("");
+  const [registrations, setRegistrations] = useState([]);
+  const [registrationCounts, setRegistrationCounts] = useState(null);
+  const [actionMessage, setActionMessage] = useState("");
 
   useEffect(() => {
     let active = true;
@@ -38,6 +41,44 @@ export default function Dashboard() {
       });
     return () => { active = false; };
   }, [navigate]);
+
+  useEffect(() => {
+    if (!user) return;
+    let active = true;
+    const path = user.role === "admin" ? "/registrations" : "/registrations/me";
+    apiRequest(path).then((result) => {
+      if (!active) return;
+      if (user.role === "admin") {
+        setRegistrations(result.registrations);
+        setRegistrationCounts(result.counts);
+      } else setRegistrations(result);
+    }).catch((requestError) => {
+      if (active) setError(requestError.message);
+    });
+    return () => { active = false; };
+  }, [user]);
+
+  async function updateRegistration(id, status) {
+    setActionMessage("");
+    try {
+      await apiRequest(`/registrations/${id}/status`, {
+        method: "PATCH", body: JSON.stringify({ status }),
+      });
+      setActionMessage(`Registration ${status}.`);
+      const result = await apiRequest("/registrations");
+      setRegistrations(result.registrations);
+      setRegistrationCounts(result.counts);
+    } catch (requestError) { setError(requestError.message); }
+  }
+
+  async function cancelRegistration(id) {
+    setError("");
+    try {
+      await apiRequest(`/registrations/${id}/cancel`, { method: "PATCH" });
+      setRegistrations((current) => current.map((item) => item.registration_id === id ? { ...item, status: "cancelled" } : item));
+      setActionMessage("Registration cancelled.");
+    } catch (requestError) { setError(requestError.message); }
+  }
 
   const fullName = user ? [user.first_name, user.last_name].filter(Boolean).join(" ") : "";
 
@@ -71,8 +112,29 @@ export default function Dashboard() {
                 <p className="text-sm font-semibold uppercase tracking-[0.16em] text-brand-700">Account details</p>
                 <h2 className="mt-1 text-2xl font-bold text-slate-900">Your profile</h2>
               </div>
-              <Button as={Link} to="/" variant="outline">Back to home</Button>
+              <div className="flex gap-2"><Button as={Link} to="/activities">Explore activities</Button><Button as={Link} to="/" variant="outline">Back to home</Button></div>
             </div>
+
+            <section className="mt-10">
+              <div className="flex flex-col justify-between gap-2 sm:flex-row sm:items-end">
+                <div><p className="text-sm font-semibold uppercase tracking-[0.16em] text-brand-700">{user.role === "admin" ? "Volunteer management" : "Your activity"}</p><h2 className="mt-1 text-2xl font-bold text-slate-900">{user.role === "admin" ? "Registration requests" : "My registrations"}</h2></div>
+                {user.role === "admin" && registrationCounts && <p className="text-sm text-slate-600">{registrationCounts.pending} pending · {registrationCounts.approved} approved</p>}
+              </div>
+              {actionMessage && <div className="mt-4"><Alert type="success">{actionMessage}</Alert></div>}
+              {registrations.length === 0 ? <div className="mt-4 rounded-2xl border border-slate-200 bg-white p-6 text-sm text-slate-600">No registrations to show yet. <Link to="/activities" className="font-semibold text-brand-700 hover:underline">Explore activities</Link></div> : (
+                <div className="mt-4 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+                  <div className="divide-y divide-slate-100">
+                    {registrations.map((item) => <article key={item.registration_id} className="flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between">
+                      <div><h3 className="font-semibold text-slate-900">{user.role === "admin" ? item.activity_title : item.title}</h3><p className="mt-1 text-sm text-slate-500">{user.role === "admin" ? `${item.first_name} ${item.last_name} · ${item.email}` : item.location_name} · {new Date(`${String(user.role === "admin" ? item.registration_date : item.activity_date).slice(0, 10)}T12:00:00`).toLocaleDateString()}</p></div>
+                      <div className="flex items-center gap-3"><span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold capitalize text-slate-700">{item.status}</span>
+                        {user.role === "admin" && item.status === "pending" && <><Button type="button" onClick={() => updateRegistration(item.registration_id, "approved")}>Approve</Button><Button type="button" variant="outline" onClick={() => updateRegistration(item.registration_id, "rejected")}>Reject</Button></>}
+                        {user.role === "volunteer" && ["pending", "approved"].includes(item.status) && !item.attendance_status && <Button type="button" variant="outline" onClick={() => cancelRegistration(item.registration_id)}>Cancel</Button>}
+                      </div>
+                    </article>)}
+                  </div>
+                </div>
+              )}
+            </section>
 
             <div className="mt-5 grid gap-4 md:grid-cols-3">
               <article className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
