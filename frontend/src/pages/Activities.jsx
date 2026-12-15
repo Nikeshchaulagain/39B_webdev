@@ -21,6 +21,7 @@ function dateLabel(value) {
 export default function Activities() {
   const [activities, setActivities] = useState([]);
   const [user, setUser] = useState(null);
+  const [registeredIds, setRegisteredIds] = useState(() => new Set());
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState("");
   const [notice, setNotice] = useState("");
@@ -37,6 +38,10 @@ export default function Activities() {
       ]);
       setActivities(items);
       setUser(profile);
+      const history = profile?.role === "volunteer"
+        ? await apiRequest("/registrations/me").catch(() => [])
+        : [];
+      setRegisteredIds(new Set(history.map((item) => item.activity_id)));
       setError("");
     } catch (requestError) {
       setError(requestError.message);
@@ -89,6 +94,7 @@ export default function Activities() {
     setError("");
     try {
       await apiRequest("/registrations", { method: "POST", body: JSON.stringify({ activityId: activity.activity_id }) });
+      setRegisteredIds((current) => new Set(current).add(activity.activity_id));
       setNotice(`Request sent for ${activity.title}. You can follow its status from your dashboard.`);
     } catch (requestError) { setError(requestError.message); }
   }
@@ -147,7 +153,7 @@ export default function Activities() {
                 <p className="mt-2 line-clamp-3 text-sm leading-6 text-slate-600">{activity.description || "Join your neighbours and contribute to this community activity."}</p>
                 <div className="mt-5 grid gap-2 text-sm text-slate-600"><p className="flex items-center gap-2"><CalendarDays className="h-4 w-4 text-brand-700" />{dateLabel(activity.activity_date)} · {String(activity.start_time).slice(0, 5)}</p><p className="flex items-center gap-2"><MapPin className="h-4 w-4 text-brand-700" />{activity.location_name}</p><p className="flex items-center gap-2"><Users className="h-4 w-4 text-brand-700" />{remaining} {remaining === 1 ? "spot" : "spots"} remaining</p></div>
                 <div className="mt-auto flex flex-wrap gap-2 border-t border-slate-100 pt-5 mt-5">
-                  {isVolunteer && <Button type="button" onClick={() => register(activity)} disabled={remaining < 1 || activity.status !== "upcoming"}>{remaining < 1 ? "Full" : "Request to join"}</Button>}
+                  {isVolunteer && <Button type="button" onClick={() => register(activity)} disabled={remaining < 1 || activity.status !== "upcoming" || registeredIds.has(activity.activity_id)}>{registeredIds.has(activity.activity_id) ? "Request sent" : remaining < 1 ? "Full" : "Request to join"}</Button>}
                   {!user && <Button as={Link} to="/login">Sign in to join</Button>}
                   {isAdmin && <><Button type="button" variant="outline" onClick={() => startEdit(activity)}>Edit</Button><Button type="button" variant="ghost" onClick={() => deleteActivity(activity)}>Delete</Button></>}
                 </div>
