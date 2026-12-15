@@ -22,6 +22,7 @@ export default function Activities() {
   const [activities, setActivities] = useState([]);
   const [user, setUser] = useState(null);
   const [search, setSearch] = useState("");
+  const [category, setCategory] = useState("");
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
   const [form, setForm] = useState(emptyForm);
@@ -31,7 +32,7 @@ export default function Activities() {
   const loadActivities = useCallback(async () => {
     try {
       const [items, profile] = await Promise.all([
-        apiRequest(`/activities?status=upcoming${search.trim() ? `&search=${encodeURIComponent(search.trim())}` : ""}`),
+        apiRequest(`/activities?status=upcoming${search.trim() ? `&search=${encodeURIComponent(search.trim())}` : ""}${category ? `&category=${encodeURIComponent(category)}` : ""}`),
         apiRequest("/auth/me").catch(() => null),
       ]);
       setActivities(items);
@@ -40,7 +41,7 @@ export default function Activities() {
     } catch (requestError) {
       setError(requestError.message);
     }
-  }, [search]);
+  }, [category, search]);
 
   useEffect(() => { loadActivities(); }, [loadActivities]);
 
@@ -108,6 +109,10 @@ export default function Activities() {
             <Search className="h-4 w-4 text-slate-400" aria-hidden="true" />
             <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search activities" className="min-w-0 flex-1 bg-transparent text-sm outline-none" />
           </label>
+          <label className="sr-only" htmlFor="activity-category">Filter by category</label>
+          <select id="activity-category" value={category} onChange={(event) => setCategory(event.target.value)} className="h-12 rounded-xl border border-slate-200 bg-white px-3 text-sm text-slate-700 shadow-sm">
+            <option value="">All categories</option><option value="Community">Community</option><option value="Environment">Environment</option><option value="Education">Education</option><option value="Health">Health</option>
+          </select>
         </div>
 
         {error && <div className="mb-5"><Alert type="error">{error}</Alert></div>}
