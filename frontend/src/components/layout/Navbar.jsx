@@ -6,6 +6,7 @@ import Button from "../ui/Button";
 import Logo from "../ui/Logo";
 
 const links = [
+  { label: "Activities", href: "/activities" },
   { label: "Features", href: "/#features" },
   { label: "How it works", href: "/#how" },
   { label: "Contact", href: "/#contact" },
@@ -41,6 +42,9 @@ export default function Navbar() {
           <Button as={Link} to="/login" variant="ghost">
             Sign in
           </Button>
+          <Button as={Link} to="/activities" variant="ghost">
+            Explore activities
+          </Button>
           <Button as={Link} to="/register">
             Get started
           </Button>
@@ -73,6 +77,14 @@ export default function Navbar() {
             ))}
 
             <div className="mt-2 flex flex-col gap-2 border-t border-slate-100 pt-3">
+              <Button
+                as={Link}
+                to="/activities"
+                variant="ghost"
+                onClick={closeMenu}
+              >
+                Explore activities
+              </Button>
               <Button
                 as={Link}
                 to="/login"
