@@ -70,6 +70,14 @@ export default function Activities() {
 
   async function saveActivity(event) {
     event.preventDefault();
+    if (Number(form.capacity) < 1 || !Number.isInteger(Number(form.capacity))) {
+      setError("Volunteer capacity must be a positive whole number.");
+      return;
+    }
+    if (form.end_time <= form.start_time) {
+      setError("The end time must be later than the start time.");
+      return;
+    }
     setSaving(true);
     setError("");
     try {
