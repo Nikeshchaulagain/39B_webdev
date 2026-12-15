@@ -18,6 +18,11 @@ function dateLabel(value) {
   });
 }
 
+function localDateInputValue() {
+  const now = new Date();
+  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+}
+
 export default function Activities() {
   const [activities, setActivities] = useState([]);
   const [user, setUser] = useState(null);
@@ -134,7 +139,7 @@ export default function Activities() {
             </div>
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {[["title", "Activity name", "text"], ["category", "Category", "text"], ["activity_date", "Date", "date"], ["start_time", "Starts", "time"], ["end_time", "Ends", "time"], ["location_name", "Location", "text"], ["address", "Street address", "text"], ["capacity", "Volunteer capacity", "number"]].map(([name, label, type]) => (
-                <label key={name} className="text-sm font-medium text-slate-700">{label}<input required={name !== "address"} type={type} min={type === "number" ? 1 : undefined} value={form[name]} onChange={(event) => setForm({ ...form, [name]: event.target.value })} className="mt-1.5 h-11 w-full rounded-lg border border-slate-200 px-3 font-normal outline-none focus:border-brand-600 focus:ring-2 focus:ring-brand-100" /></label>
+                <label key={name} className="text-sm font-medium text-slate-700">{label}<input required={name !== "address"} type={type} min={type === "number" ? 1 : type === "date" && !editingId ? localDateInputValue() : undefined} value={form[name]} onChange={(event) => setForm({ ...form, [name]: event.target.value })} className="mt-1.5 h-11 w-full rounded-lg border border-slate-200 px-3 font-normal outline-none focus:border-brand-600 focus:ring-2 focus:ring-brand-100" /></label>
               ))}
               <label className="text-sm font-medium text-slate-700">Status<select value={form.status} onChange={(event) => setForm({ ...form, status: event.target.value })} className="mt-1.5 h-11 w-full rounded-lg border border-slate-200 bg-white px-3 font-normal outline-none focus:border-brand-600 focus:ring-2 focus:ring-brand-100"><option value="upcoming">Upcoming</option><option value="ongoing">Ongoing</option><option value="completed">Completed</option><option value="cancelled">Cancelled</option></select></label>
               <label className="text-sm font-medium text-slate-700 sm:col-span-2 lg:col-span-3">Description<textarea rows="3" value={form.description} onChange={(event) => setForm({ ...form, description: event.target.value })} className="mt-1.5 w-full rounded-lg border border-slate-200 px-3 py-2 font-normal outline-none focus:border-brand-600 focus:ring-2 focus:ring-brand-100" /></label>
