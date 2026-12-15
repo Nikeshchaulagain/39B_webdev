@@ -34,8 +34,10 @@ export default function Activities() {
   const [form, setForm] = useState(emptyForm);
   const [editingId, setEditingId] = useState(null);
   const [saving, setSaving] = useState(false);
+  const [loading, setLoading] = useState(true);
 
   const loadActivities = useCallback(async () => {
+    setLoading(true);
     try {
       const profile = await apiRequest("/auth/me").catch(() => null);
       const filters = new URLSearchParams();
@@ -52,6 +54,8 @@ export default function Activities() {
       setError("");
     } catch (requestError) {
       setError(requestError.message);
+    } finally {
+      setLoading(false);
     }
   }, [category, search]);
 
@@ -157,7 +161,9 @@ export default function Activities() {
         )}
 
         <div className="mb-4 flex items-center justify-between"><h2 className="text-lg font-bold text-slate-900">Upcoming opportunities</h2><span className="text-sm text-slate-500">{activities.length} {activities.length === 1 ? "activity" : "activities"}</span></div>
-        {activities.length === 0 ? (
+        {loading ? (
+          <div className="rounded-2xl border border-slate-200 bg-white px-6 py-14 text-center text-sm text-slate-500" role="status">Loading activities…</div>
+        ) : activities.length === 0 ? (
           <div className="rounded-2xl border border-dashed border-slate-300 bg-white px-6 py-14 text-center"><CalendarDays className="mx-auto h-8 w-8 text-slate-400" /><h3 className="mt-3 font-semibold text-slate-900">No activities found</h3><p className="mt-1 text-sm text-slate-500">Try another search, or check back soon for new opportunities.</p></div>
         ) : (
           <div className="grid gap-5 md:grid-cols-2">
