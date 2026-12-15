@@ -32,10 +32,12 @@ export default function Activities() {
 
   const loadActivities = useCallback(async () => {
     try {
-      const [items, profile] = await Promise.all([
-        apiRequest(`/activities?status=upcoming${search.trim() ? `&search=${encodeURIComponent(search.trim())}` : ""}${category ? `&category=${encodeURIComponent(category)}` : ""}`),
-        apiRequest("/auth/me").catch(() => null),
-      ]);
+      const profile = await apiRequest("/auth/me").catch(() => null);
+      const filters = new URLSearchParams();
+      if (profile?.role !== "admin") filters.set("status", "upcoming");
+      if (search.trim()) filters.set("search", search.trim());
+      if (category) filters.set("category", category);
+      const items = await apiRequest(`/activities?${filters.toString()}`);
       setActivities(items);
       setUser(profile);
       const history = profile?.role === "volunteer"
