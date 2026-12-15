@@ -22,6 +22,7 @@ export default function Dashboard() {
   const [error, setError] = useState("");
   const [registrations, setRegistrations] = useState([]);
   const [registrationCounts, setRegistrationCounts] = useState(null);
+  const [registrationFilter, setRegistrationFilter] = useState("");
   const [actionMessage, setActionMessage] = useState("");
 
   useEffect(() => {
@@ -45,7 +46,9 @@ export default function Dashboard() {
   useEffect(() => {
     if (!user) return;
     let active = true;
-    const path = user.role === "admin" ? "/registrations" : "/registrations/me";
+    const path = user.role === "admin"
+      ? `/registrations${registrationFilter ? `?status=${registrationFilter}` : ""}`
+      : "/registrations/me";
     apiRequest(path).then((result) => {
       if (!active) return;
       if (user.role === "admin") {
@@ -56,7 +59,7 @@ export default function Dashboard() {
       if (active) setError(requestError.message);
     });
     return () => { active = false; };
-  }, [user]);
+  }, [registrationFilter, user]);
 
   async function updateRegistration(id, status) {
     setActionMessage("");
@@ -118,7 +121,7 @@ export default function Dashboard() {
             <section className="mt-10">
               <div className="flex flex-col justify-between gap-2 sm:flex-row sm:items-end">
                 <div><p className="text-sm font-semibold uppercase tracking-[0.16em] text-brand-700">{user.role === "admin" ? "Volunteer management" : "Your activity"}</p><h2 className="mt-1 text-2xl font-bold text-slate-900">{user.role === "admin" ? "Registration requests" : "My registrations"}</h2></div>
-                {user.role === "admin" && registrationCounts && <p className="text-sm text-slate-600">{registrationCounts.pending} pending · {registrationCounts.approved} approved</p>}
+                {user.role === "admin" && <div className="flex items-center gap-3">{registrationCounts && <p className="text-sm text-slate-600">{registrationCounts.pending} pending · {registrationCounts.approved} approved</p>}<label className="sr-only" htmlFor="registration-filter">Filter registrations by status</label><select id="registration-filter" value={registrationFilter} onChange={(event) => setRegistrationFilter(event.target.value)} className="h-10 rounded-lg border border-slate-200 bg-white px-3 text-sm"><option value="">All requests</option><option value="pending">Pending</option><option value="approved">Approved</option><option value="rejected">Rejected</option></select></div>}
               </div>
               {actionMessage && <div className="mt-4"><Alert type="success">{actionMessage}</Alert></div>}
               {registrations.length === 0 ? <div className="mt-4 rounded-2xl border border-slate-200 bg-white p-6 text-sm text-slate-600">No registrations to show yet. <Link to="/activities" className="font-semibold text-brand-700 hover:underline">Explore activities</Link></div> : (
