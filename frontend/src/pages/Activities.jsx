@@ -138,6 +138,7 @@ export default function Activities() {
           <select id="activity-category" value={category} onChange={(event) => setCategory(event.target.value)} className="h-12 rounded-xl border border-slate-200 bg-white px-3 text-sm text-slate-700 shadow-sm">
             <option value="">All categories</option><option value="Community">Community</option><option value="Environment">Environment</option><option value="Education">Education</option><option value="Health">Health</option>
           </select>
+          {(search || category) && <Button type="button" variant="ghost" onClick={() => { setSearch(""); setCategory(""); }}>Clear filters</Button>}
         </div>
 
         {error && <div className="mb-5"><Alert type="error">{error}</Alert></div>}
