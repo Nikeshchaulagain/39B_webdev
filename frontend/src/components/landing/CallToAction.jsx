@@ -4,9 +4,9 @@ import Button from "../ui/Button";
 
 export default function CallToAction() {
   return (
-    <section className="py-16 sm:py-20">
+    <section className="bg-linear-to-r from-brand-800 via-brand-700 to-brand-800 py-16 sm:py-20">
       <Container>
-        <div className="rounded-3xl bg-linear-to-r from-brand-800 to-brand-600 px-6 py-12 text-center sm:px-12">
+        <div className="px-6 py-12 text-center sm:px-12">
           <h2 className="text-3xl font-bold text-white sm:text-4xl">
             Ready to make a difference?
           </h2>
